@@ -34,3 +34,25 @@ export function nowDateTimeLocalValue(): string {
     d.getHours()
   )}:${pad(d.getMinutes())}`
 }
+
+/** Converts an ISO timestamp to a local <input type="datetime-local"> value. */
+export function isoToDateTimeLocalValue(iso: string): string {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`
+}
+
+/**
+ * Reads a `?date=YYYY-MM-DD` query param (set when the user taps "log for this day"
+ * from a past day in the day view) and returns a datetime-local default on that
+ * date, keeping the current clock time. Returns null when there is no valid param.
+ * Call only in the browser (e.g. inside useEffect).
+ */
+export function dateParamDateTimeLocalValue(): string | null {
+  if (typeof window === 'undefined') return null
+  const date = new URLSearchParams(window.location.search).get('date')
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
+  return `${date}T${nowDateTimeLocalValue().slice(11)}`
+}

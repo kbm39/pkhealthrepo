@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { resizeImageToBase64 } from '@/lib/image-utils'
 import HomeLink from '@/components/HomeLink'
 import DietCheckBadge from '@/components/DietCheckBadge'
-import { nowDateTimeLocalValue } from '@/components/LocalDateTime'
+import { dateParamDateTimeLocalValue, nowDateTimeLocalValue } from '@/components/LocalDateTime'
 
 type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -44,6 +44,12 @@ export default function NewMealPage() {
 
   const [mealType, setMealType] = useState<MealType>('breakfast')
   const [loggedAt, setLoggedAt] = useState(nowDateTimeLocalValue())
+
+  // When opened from a past day ("+ Add for this day"), default to that date.
+  useEffect(() => {
+    const fromParam = dateParamDateTimeLocalValue()
+    if (fromParam) setLoggedAt(fromParam)
+  }, [])
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('1')
   const [calories, setCalories] = useState('')

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import HomeLink from '@/components/HomeLink'
+import { dateParamDateTimeLocalValue, nowDateTimeLocalValue } from '@/components/LocalDateTime'
 
 interface Exercise {
   id: string
@@ -50,6 +51,7 @@ export default function NewWorkoutPage() {
 
   const [pendingSets, setPendingSets] = useState<PendingSet[]>([])
   const [notes, setNotes] = useState('')
+  const [loggedAt, setLoggedAt] = useState(nowDateTimeLocalValue())
 
   const [showAddExercise, setShowAddExercise] = useState(false)
   const [newExerciseName, setNewExerciseName] = useState('')
@@ -60,6 +62,12 @@ export default function NewWorkoutPage() {
 
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // When opened from a past day ("+ Log for this day"), default to that date.
+  useEffect(() => {
+    const fromParam = dateParamDateTimeLocalValue()
+    if (fromParam) setLoggedAt(fromParam)
+  }, [])
 
   useEffect(() => {
     async function loadData() {
@@ -152,6 +160,10 @@ export default function NewWorkoutPage() {
 
   async function handleSaveWorkout() {
     if (pendingSets.length === 0) return
+    if (!loggedAt || Number.isNaN(new Date(loggedAt).getTime())) {
+      setError('Please pick a valid date and time for this workout.')
+      return
+    }
     setError(null)
     setSaving(true)
 
@@ -167,7 +179,11 @@ export default function NewWorkoutPage() {
 
     const { data: workoutLog, error: workoutError } = await supabase
       .from('workout_logs')
-      .insert({ user_id: user.id, notes: notes || null })
+      .insert({
+        user_id: user.id,
+        notes: notes || null,
+        logged_at: new Date(loggedAt).toISOString(),
+      })
       .select('id')
       .single()
 
@@ -218,6 +234,21 @@ export default function NewWorkoutPage() {
             estimated calories burned.
           </p>
         )}
+
+        <section className="rounded-lg border border-neutral-200 bg-white p-5">
+          <label className="block text-sm font-medium text-neutral-700 mb-1">
+            Date &amp; time of workout
+          </label>
+          <input
+            type="datetime-local"
+            value={loggedAt}
+            onChange={(e) => setLoggedAt(e.target.value)}
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+          />
+          <p className="text-xs text-neutral-600 mt-1">
+            Change this to log a workout you did on an earlier day.
+          </p>
+        </section>
 
         <section className="rounded-lg border border-neutral-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-medium text-neutral-700">Add a set</h2>
