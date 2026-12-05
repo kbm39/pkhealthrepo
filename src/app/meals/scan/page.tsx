@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import HomeLink from '@/components/HomeLink'
-import { nowDateTimeLocalValue } from '@/components/LocalDateTime'
+import { dateParamDateTimeLocalValue, nowDateTimeLocalValue } from '@/components/LocalDateTime'
 import DietCheckBadge from '@/components/DietCheckBadge'
 
 type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
@@ -87,6 +87,12 @@ export default function ScanBarcodePage() {
 
   const [mealType, setMealType] = useState<MealType>('breakfast')
   const [loggedAt, setLoggedAt] = useState(nowDateTimeLocalValue())
+
+  // When opened from a past day ("+ Add for this day"), default to that date.
+  useEffect(() => {
+    const fromParam = dateParamDateTimeLocalValue()
+    if (fromParam) setLoggedAt(fromParam)
+  }, [])
   const [quantity, setQuantity] = useState('1')
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

@@ -77,6 +77,14 @@ export default function WorkoutsDayView({ logs }: { logs: WorkoutLogEntry[] }) {
           Jump to today
         </button>
       )}
+      {!isToday && (
+        <Link
+          href={`/workouts/new?date=${selectedDate}`}
+          className="block w-full text-center rounded-md bg-neutral-900 text-white text-sm font-medium py-2 hover:bg-neutral-800"
+        >
+          + Log a workout for this day
+        </Link>
+      )}
 
       <section className="rounded-lg border border-neutral-200 bg-white p-5">
         <h2 className="text-sm font-medium text-neutral-700 mb-2">

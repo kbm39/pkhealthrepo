@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import HomeLink from '@/components/HomeLink'
+import { isoToDateTimeLocalValue } from '@/components/LocalDateTime'
 
 type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -19,6 +20,7 @@ export default function EditMealPage() {
   const [foodName, setFoodName] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [mealType, setMealType] = useState<MealType>('breakfast')
+  const [loggedAt, setLoggedAt] = useState('')
   const [quantity, setQuantity] = useState('1')
   const [calories, setCalories] = useState('')
   const [protein, setProtein] = useState('')
@@ -49,6 +51,7 @@ export default function EditMealPage() {
       setFoodName(data.food_name_snapshot ?? 'Food')
       setPhotoUrl(data.photo_url ?? null)
       setMealType(data.meal_type)
+      setLoggedAt(data.logged_at ? isoToDateTimeLocalValue(data.logged_at) : '')
       setQuantity(String(data.quantity))
       setCalories(String(data.calories))
       setProtein(data.protein_g != null ? String(data.protein_g) : '')
@@ -71,6 +74,9 @@ export default function EditMealPage() {
       .from('meal_logs')
       .update({
         meal_type: mealType,
+        ...(loggedAt && !Number.isNaN(new Date(loggedAt).getTime())
+          ? { logged_at: new Date(loggedAt).toISOString() }
+          : {}),
         quantity: Number(quantity),
         calories: Number(calories),
         protein_g: protein ? Number(protein) : null,
@@ -144,6 +150,18 @@ export default function EditMealPage() {
               <option value="dinner">Dinner</option>
               <option value="snack">Snack</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-neutral-700 mb-1">
+              Date &amp; time
+            </label>
+            <input
+              type="datetime-local"
+              value={loggedAt}
+              onChange={(e) => setLoggedAt(e.target.value)}
+              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+            />
           </div>
 
           <div>
