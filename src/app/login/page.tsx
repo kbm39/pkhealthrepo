@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
@@ -86,6 +87,15 @@ export default function LoginPage() {
             {loading ? 'Please wait…' : mode === 'sign_in' ? 'Sign in' : 'Sign up'}
           </button>
         </form>
+
+        {mode === 'sign_in' && (
+          <Link
+            href="/forgot-password"
+            className="mt-4 block text-sm text-neutral-600 underline underline-offset-2"
+          >
+            Forgot password?
+          </Link>
+        )}
 
         <button
           onClick={() => setMode(mode === 'sign_in' ? 'sign_up' : 'sign_in')}
