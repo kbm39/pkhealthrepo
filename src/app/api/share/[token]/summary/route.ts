@@ -90,8 +90,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         .select('recorded_at, weight_lbs')
         .eq('user_id', userId)
         .not('weight_lbs', 'is', null)
+        // A window by date, not a row count, so several weigh-ins a day still
+        // reach back past the 30-day baseline.
+        .gte('recorded_at', new Date(now.getTime() - 45 * 86400000).toISOString())
         .order('recorded_at', { ascending: false })
-        .limit(60),
+        .limit(1000),
       admin
         .from('weight_goals')
         .select('goal_weight_lbs, target_date')
