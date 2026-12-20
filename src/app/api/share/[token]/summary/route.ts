@@ -84,14 +84,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   if (sections.includes('body_metrics')) {
-    const [{ data: rows }, { data: goal }] = await Promise.all([
-      admin
-        .from('body_metrics')
-        .select('recorded_at, weight_lbs')
-        .eq('user_id', userId)
-        .not('weight_lbs', 'is', null)
-        // A window by date, not a row count, so several weigh-ins a day still
-        // reach back past the 30-day baseline.
+    const weights = () =>
+      admin.from('body_metrics').select('recorded_at, weight_lbs').eq('user_id', userId).not('weight_lbs', 'is', null)
+    const [{ data: newest }, { data: rows }, { data: goal }] = await Promise.all([
+      // The latest weigh-in, however old, so an older weight still shows.
+      weights().order('recorded_at', { ascending: false }).limit(1),
+      // A window by date, not a row count, so several weigh-ins a day still
+      // reach back past the 30-day baseline.
+      weights()
         .gte('recorded_at', new Date(now.getTime() - 45 * 86400000).toISOString())
         .order('recorded_at', { ascending: false })
         .limit(1000),
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         .eq('is_active', true)
         .maybeSingle(),
     ])
-    const latest = rows?.[0]
+    const latest = newest?.[0]
     const monthAgo = now.getTime() - 30 * 86400000
     const base = rows?.find((r) => new Date(r.recorded_at).getTime() <= monthAgo)
     out.weight = latest
