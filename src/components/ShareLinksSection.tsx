@@ -21,6 +21,35 @@ interface ShareLink {
   created_at: string
 }
 
+// navigator.clipboard is missing or refused in some browsers (older iOS
+// Safari, in-app browsers, home-screen web apps), and it throws there. Fall
+// back to the old select-and-copy way, and report whether either worked.
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to the fallback below
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.focus()
+    area.setSelectionRange(0, text.length)
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    return ok
+  } catch {
+    return false
+  }
+}
+
 function statusOf(link: ShareLink): 'active' | 'revoked' | 'expired' {
   if (link.revoked_at) return 'revoked'
   if (link.expires_at && new Date(link.expires_at) < new Date()) return 'expired'
@@ -43,6 +72,9 @@ export default function ShareLinksSection() {
   const [creating, setCreating] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [justCreatedUrl, setJustCreatedUrl] = useState<string | null>(null)
+  const [justCopied, setJustCopied] = useState(false)
+  // A link whose copy failed: show it in a box so it can be selected by hand.
+  const [shownId, setShownId] = useState<string | null>(null)
 
   async function loadLinks() {
     const {
@@ -110,6 +142,7 @@ export default function ShareLinksSection() {
     }
 
     setJustCreatedUrl(`${window.location.origin}/share/${token}`)
+    setJustCopied(false)
     setLabel('')
     setShowForm(false)
     loadLinks()
@@ -133,7 +166,11 @@ export default function ShareLinksSection() {
   }
 
   async function handleCopy(link: ShareLink) {
-    await navigator.clipboard.writeText(urlFor(link))
+    if (!(await copyText(urlFor(link)))) {
+      setShownId(link.id)
+      return
+    }
+    setShownId(null)
     setCopiedId(link.id)
     setTimeout(() => setCopiedId((prev) => (prev === link.id ? null : prev)), 2000)
   }
@@ -162,11 +199,11 @@ export default function ShareLinksSection() {
             />
             <button
               onClick={async () => {
-                await navigator.clipboard.writeText(justCreatedUrl)
+                setJustCopied(await copyText(justCreatedUrl))
               }}
               className="shrink-0 rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
             >
-              Copy
+              {justCopied ? 'Copied!' : 'Copy'}
             </button>
           </div>
           <button
@@ -241,6 +278,20 @@ export default function ShareLinksSection() {
                         >
                           Revoke
                         </button>
+                      </div>
+                    )}
+                    {status === 'active' && shownId === link.id && (
+                      <div className="space-y-1 pt-1">
+                        <p className="text-xs text-neutral-600">
+                          Couldn&apos;t copy automatically. Press and hold the link to copy it:
+                        </p>
+                        <input
+                          readOnly
+                          autoFocus
+                          value={urlFor(link)}
+                          onFocus={(e) => e.currentTarget.select()}
+                          className="w-full rounded border border-neutral-300 bg-white px-2 py-1.5 text-xs text-neutral-900"
+                        />
                       </div>
                     )}
                   </div>
