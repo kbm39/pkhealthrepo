@@ -280,14 +280,18 @@ export default function ShareLinksSection() {
                         </button>
                       </div>
                     )}
-                    {status === 'active' && shownId === link.id && (
+                    {status === 'active' && (
                       <div className="space-y-1 pt-1">
-                        <p className="text-xs text-neutral-600">
-                          Couldn&apos;t copy automatically. Press and hold the link to copy it:
-                        </p>
+                        {shownId === link.id && (
+                          <p className="text-xs text-neutral-600">
+                            Couldn&apos;t copy automatically. Press and hold the link to copy it:
+                          </p>
+                        )}
+                        {/* Always shown, so the link can be copied by hand even where
+                            the browser blocks the Copy button. */}
                         <input
                           readOnly
-                          autoFocus
+                          aria-label="Share link"
                           value={urlFor(link)}
                           onFocus={(e) => e.currentTarget.select()}
                           className="w-full rounded border border-neutral-300 bg-white px-2 py-1.5 text-xs text-neutral-900"
